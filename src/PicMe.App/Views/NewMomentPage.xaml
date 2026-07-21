@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PicMe.ViewModels"
+             x:Class="PicMe.Views.NewMomentPage"
+             x:DataType="vm:NewMomentViewModel"
+             Title="Deine Hälfte">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="18">
+
+            <Label Text="Starte einen Moment"
+                   Style="{StaticResource Headline}" />
+            <Label Text="Foto machen oder auswählen. Deine Person hat 24 Stunden, um die zweite Hälfte zu ergänzen."
+                   Style="{StaticResource SubHeadline}" />
+
+            <Border StrokeShape="RoundRectangle 14" HeightRequest="280">
+                <Grid>
+                    <Label Text="Noch kein Foto"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"
+                           TextColor="{StaticResource Gray400}"
+                           IsVisible="{Binding HasPhoto, Converter={StaticResource InvertedBool}}" />
+                    <Image Aspect="AspectFill"
+                           Source="{Binding PhotoPath}"
+                           IsVisible="{Binding HasPhoto}" />
+                </Grid>
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <Button Grid.Column="0"
+                        Text="Kamera"
+                        Command="{Binding CapturePhotoCommand}" />
+                <Button Grid.Column="1"
+                        Text="Galerie"
+                        Command="{Binding PickPhotoCommand}" />
+            </Grid>
+
+            <Entry Placeholder="Bildunterschrift (optional)"
+                   Text="{Binding Caption}" />
+
+            <Label Text="{Binding ErrorMessage}"
+                   TextColor="#D9534F"
+                   IsVisible="{Binding HasError}" />
+
+            <Button Text="Absenden"
+                    Command="{Binding SubmitCommand}"
+                    IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBool}}" />
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               HorizontalOptions="Center" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

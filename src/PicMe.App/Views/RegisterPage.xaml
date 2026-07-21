@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PicMe.ViewModels"
+             x:Class="PicMe.Views.RegisterPage"
+             x:DataType="vm:RegisterViewModel"
+             Title="Registrieren">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="28" Spacing="18" VerticalOptions="Center">
+
+            <Label Text="Konto erstellen" Style="{StaticResource Headline}" />
+
+            <Entry Placeholder="Anzeigename"
+                   Text="{Binding DisplayName}" />
+
+            <Entry Placeholder="E-Mail"
+                   Keyboard="Email"
+                   Text="{Binding Email}" />
+
+            <Entry Placeholder="Passwort (min. 6 Zeichen)"
+                   IsPassword="True"
+                   Text="{Binding Password}" />
+
+            <Label Text="{Binding ErrorMessage}"
+                   TextColor="#D9534F"
+                   IsVisible="{Binding HasError}" />
+
+            <Button Text="Registrieren"
+                    Command="{Binding RegisterCommand}"
+                    IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBool}}" />
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               HorizontalOptions="Center" />
+
+            <Button Text="Zurück zum Login"
+                    BackgroundColor="Transparent"
+                    TextColor="{StaticResource Primary}"
+                    Command="{Binding BackToLoginCommand}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

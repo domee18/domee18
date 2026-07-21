@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PicMe.ViewModels"
+             x:Class="PicMe.Views.PairingPage"
+             x:DataType="vm:PairingViewModel"
+             Shell.NavBarIsVisible="False"
+             Title="Verbinden">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="28" Spacing="20" VerticalOptions="Center">
+
+            <Label Text="Zu zweit anfangen"
+                   Style="{StaticResource Headline}" />
+            <Label Text="PicMe funktioniert nur gemeinsam. Lade eine Person ein – oder tritt mit ihrem Code bei."
+                   Style="{StaticResource SubHeadline}" />
+
+            <!-- Einladen -->
+            <Border StrokeShape="RoundRectangle 14" Padding="18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Jemanden einladen" FontAttributes="Bold" FontSize="17" />
+
+                    <Button Text="Einladungscode erzeugen"
+                            Command="{Binding CreateInviteCommand}"
+                            IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBool}}" />
+
+                    <VerticalStackLayout Spacing="8" IsVisible="{Binding HasInviteCode}">
+                        <Label Text="Dein Code:" HorizontalOptions="Center" />
+                        <Label Text="{Binding InviteCode}"
+                               FontSize="34"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource Primary}"
+                               HorizontalOptions="Center" />
+                        <Button Text="Code teilen"
+                                Command="{Binding ShareInviteCommand}" />
+                        <Button Text="Hat die Person schon zugesagt? Prüfen"
+                                BackgroundColor="Transparent"
+                                TextColor="{StaticResource Primary}"
+                                Command="{Binding CheckStatusCommand}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Beitreten -->
+            <Border StrokeShape="RoundRectangle 14" Padding="18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Mit Code beitreten" FontAttributes="Bold" FontSize="17" />
+                    <Entry Placeholder="Code eingeben"
+                           Text="{Binding CodeToAccept}"
+                           MaxLength="6" />
+                    <Button Text="Beitreten"
+                            Command="{Binding AcceptCodeCommand}"
+                            IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBool}}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{Binding StatusMessage}"
+                   TextColor="{StaticResource Primary}"
+                   HorizontalTextAlignment="Center"
+                   IsVisible="{Binding StatusMessage, Converter={StaticResource StringNotEmpty}}" />
+
+            <Label Text="{Binding ErrorMessage}"
+                   TextColor="#D9534F"
+                   HorizontalTextAlignment="Center"
+                   IsVisible="{Binding HasError}" />
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               HorizontalOptions="Center" />
+
+            <Button Text="Abmelden"
+                    BackgroundColor="Transparent"
+                    TextColor="{StaticResource Gray500}"
+                    Command="{Binding LogoutCommand}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

@@ -56,6 +56,15 @@ coverage*.json
 coverage*.xml
 coverage*.info
 
+# SQLite database (created at runtime by PicMe.Api)
+*.db
+*.db-shm
+*.db-wal
+
+# Uploaded photos (kept out of version control, keep the folder via .gitkeep)
+src/PicMe.Api/wwwroot/uploads/*
+!src/PicMe.Api/wwwroot/uploads/.gitkeep
+
 # OS files
 .DS_Store
 Thumbs.db
