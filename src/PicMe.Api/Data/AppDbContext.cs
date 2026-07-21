@@ -12,7 +12,7 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Duo> Duos => Set<Duo>();
     public DbSet<Invite> Invites => Set<Invite>();
-    public DbSet<Moment> Moments => Set<Moment>();
+    public DbSet<Post> Posts => Set<Post>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -24,7 +24,7 @@ public class AppDbContext : DbContext
             .HasIndex(i => i.Code)
             .IsUnique();
 
-        modelBuilder.Entity<Moment>()
-            .HasIndex(m => m.DuoId);
+        modelBuilder.Entity<Post>()
+            .HasIndex(p => p.DuoId);
     }
 }

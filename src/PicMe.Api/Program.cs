@@ -76,6 +76,7 @@ app.UseAuthorization();
 app.MapGet("/", () => Results.Ok(new { service = "PicMe API", status = "ok" }));
 app.MapAuthEndpoints();
 app.MapDuoEndpoints();
-app.MapMomentEndpoints();
+app.MapPostEndpoints();
+app.MapPromptEndpoints();
 
 app.Run();

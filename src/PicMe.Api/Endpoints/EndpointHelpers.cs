@@ -60,45 +60,51 @@ internal static class EndpointHelpers
             ? null
             : $"{request.Scheme}://{request.Host}/uploads/{fileName}";
 
-    /// <summary>Markiert überfällige, noch offene Momente eines Duos als abgelaufen.</summary>
-    public static async Task ExpireStaleMomentsAsync(this AppDbContext db, Guid duoId)
-    {
-        var now = DateTime.UtcNow;
-        var stale = await db.Moments
-            .Where(m => m.DuoId == duoId && m.Status == MomentStatus.Pending && m.DeadlineAt < now)
-            .ToListAsync();
-
-        if (stale.Count == 0)
-            return;
-
-        foreach (var moment in stale)
-            moment.Status = MomentStatus.Expired;
-
-        await db.SaveChangesAsync();
-    }
-
-    public static MomentDto ToDto(Moment m, HttpRequest request, IReadOnlyDictionary<Guid, string> names, Guid me)
-        => new(
-            m.Id.ToString(),
-            m.Status,
-            m.InitiatorId.ToString(),
-            names.GetValueOrDefault(m.InitiatorId, "?"),
-            PhotoUrl(request, m.InitiatorPhotoPath),
-            m.InitiatorCaption,
-            m.CreatedAt,
-            m.DeadlineAt,
-            m.CompleterId?.ToString(),
-            m.CompleterId is { } cid ? names.GetValueOrDefault(cid, "?") : null,
-            PhotoUrl(request, m.CompleterPhotoPath),
-            m.CompleterCaption,
-            m.CompletedAt,
-            m.Status == MomentStatus.Pending && m.InitiatorId != me);
-
     public static async Task<Dictionary<Guid, string>> LoadDuoNamesAsync(this AppDbContext db, Duo duo)
     {
         var ids = new[] { duo.User1Id, duo.User2Id };
         return await db.Users
             .Where(u => ids.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => u.DisplayName);
+    }
+
+    /// <summary>
+    /// ZENTRALE ENFORCEMENT-STELLE der Kernregel: Die Partner-Hälfte (Foto + Text)
+    /// wird ausschließlich dann ausgeliefert, wenn <paramref name="post"/> den Status
+    /// <see cref="PostStatus.Revealed"/> hat. Jede API-Antwort, die einen Post enthält,
+    /// MUSS durch diese Methode laufen. So kann Bs Hälfte niemals vor dem Reveal an A
+    /// (und Bs Sicht auf As Hälfte niemals vor dem Reveal) gelangen.
+    /// </summary>
+    public static PostDto ToDto(Post post, HttpRequest request, IReadOnlyDictionary<Guid, string> names, Guid me)
+    {
+        var amInitiator = post.InitiatorId == me;
+        var revealed = post.Status == PostStatus.Revealed;
+
+        // Meine eigene Hälfte darf ich immer sehen.
+        var myPhoto = amInitiator ? post.InitiatorPhotoPath : post.PartnerPhotoPath;
+        var myCaption = amInitiator ? post.InitiatorCaption : post.PartnerCaption;
+
+        // Die Partner-Hälfte NUR nach dem Reveal.
+        var partnerPhoto = amInitiator ? post.PartnerPhotoPath : post.InitiatorPhotoPath;
+        var partnerCaption = amInitiator ? post.PartnerCaption : post.InitiatorCaption;
+
+        var partnerId = amInitiator ? post.PartnerId : post.InitiatorId;
+        var partnerName = partnerId is { } pid ? names.GetValueOrDefault(pid, "?") : "?";
+
+        return new PostDto(
+            post.Id.ToString(),
+            post.Status,
+            post.Prompt,
+            post.InitiatorId.ToString(),
+            names.GetValueOrDefault(post.InitiatorId, "?"),
+            partnerName,
+            amInitiator,
+            !amInitiator && post.Status == PostStatus.AwaitingPartner,
+            PhotoUrl(request, myPhoto),
+            myCaption,
+            revealed ? PhotoUrl(request, partnerPhoto) : null,
+            revealed ? partnerCaption : null,
+            post.CreatedAt,
+            post.RevealedAt);
     }
 }

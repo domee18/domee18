@@ -6,20 +6,20 @@ using PicMe.Shared;
 
 namespace PicMe.ViewModels;
 
-public partial class FeedViewModel : BaseViewModel
+public partial class PostsViewModel : BaseViewModel
 {
     private readonly ApiService _api;
     private readonly AuthState _auth;
 
     [ObservableProperty]
-    private string _greeting = "PicMe";
+    private string _title = "PicMe";
 
     [ObservableProperty]
     private bool _isEmpty;
 
-    public ObservableCollection<MomentDto> Moments { get; } = new();
+    public ObservableCollection<PostDto> Posts { get; } = new();
 
-    public FeedViewModel(ApiService api, AuthState auth)
+    public PostsViewModel(ApiService api, AuthState auth)
     {
         _api = api;
         _auth = auth;
@@ -43,14 +43,14 @@ public partial class FeedViewModel : BaseViewModel
                 return;
             }
 
-            Greeting = $"{me.DisplayName} & {me.PartnerName}";
+            Title = $"{me.DisplayName} & {me.PartnerName}";
 
-            var moments = await _api.GetMomentsAsync();
-            Moments.Clear();
-            foreach (var moment in moments)
-                Moments.Add(moment);
+            var posts = await _api.GetPostsAsync();
+            Posts.Clear();
+            foreach (var post in posts)
+                Posts.Add(post);
 
-            IsEmpty = Moments.Count == 0;
+            IsEmpty = Posts.Count == 0;
         }
         catch (ApiException ex)
         {
@@ -67,14 +67,14 @@ public partial class FeedViewModel : BaseViewModel
     }
 
     [RelayCommand]
-    private Task StartMomentAsync() => Shell.Current.GoToAsync(Routes.NewMoment);
+    private Task StartPostAsync() => Shell.Current.GoToAsync(Routes.NewPost);
 
     [RelayCommand]
-    private async Task OpenMomentAsync(MomentDto? moment)
+    private async Task OpenPostAsync(PostDto? post)
     {
-        if (moment is null)
+        if (post is null)
             return;
-        await Shell.Current.GoToAsync($"{Routes.Moment}?id={moment.Id}");
+        await Shell.Current.GoToAsync($"{Routes.Post}?id={post.Id}");
     }
 
     [RelayCommand]

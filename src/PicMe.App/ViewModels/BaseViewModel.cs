@@ -20,9 +20,9 @@ public static class Routes
 {
     public const string Login = "//login";
     public const string Pairing = "//pairing";
-    public const string Feed = "//feed";
+    public const string Posts = "//posts";
 
     public const string Register = "register";
-    public const string NewMoment = "newmoment";
-    public const string Moment = "moment";
+    public const string NewPost = "newpost";
+    public const string Post = "post";
 }

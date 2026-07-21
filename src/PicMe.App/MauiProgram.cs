@@ -30,17 +30,17 @@ public static class MauiProgram
         builder.Services.AddTransient<LoginViewModel>();
         builder.Services.AddTransient<RegisterViewModel>();
         builder.Services.AddTransient<PairingViewModel>();
-        builder.Services.AddTransient<FeedViewModel>();
-        builder.Services.AddTransient<NewMomentViewModel>();
-        builder.Services.AddTransient<MomentDetailViewModel>();
+        builder.Services.AddTransient<PostsViewModel>();
+        builder.Services.AddTransient<NewPostViewModel>();
+        builder.Services.AddTransient<PostDetailViewModel>();
 
         // --- Views ---
         builder.Services.AddTransient<LoginPage>();
         builder.Services.AddTransient<RegisterPage>();
         builder.Services.AddTransient<PairingPage>();
-        builder.Services.AddTransient<FeedPage>();
-        builder.Services.AddTransient<NewMomentPage>();
-        builder.Services.AddTransient<MomentDetailPage>();
+        builder.Services.AddTransient<PostsPage>();
+        builder.Services.AddTransient<NewPostPage>();
+        builder.Services.AddTransient<PostDetailPage>();
 
 #if DEBUG
         builder.Logging.AddDebug();

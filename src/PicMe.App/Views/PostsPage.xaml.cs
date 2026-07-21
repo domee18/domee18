@@ -4,15 +4,15 @@ using PicMe.ViewModels;
 
 namespace PicMe.Views;
 
-public partial class FeedPage : ContentPage
+public partial class PostsPage : ContentPage
 {
-    private readonly FeedViewModel _viewModel;
+    private readonly PostsViewModel _viewModel;
 
-    public FeedPage() : this(App.Services.GetRequiredService<FeedViewModel>())
+    public PostsPage() : this(App.Services.GetRequiredService<PostsViewModel>())
     {
     }
 
-    public FeedPage(FeedViewModel viewModel)
+    public PostsPage(PostsViewModel viewModel)
     {
         InitializeComponent();
         _viewModel = viewModel;
@@ -25,10 +25,10 @@ public partial class FeedPage : ContentPage
         await _viewModel.LoadAsync();
     }
 
-    private void OnMomentSelected(object sender, SelectionChangedEventArgs e)
+    private void OnPostSelected(object sender, SelectionChangedEventArgs e)
     {
-        if (e.CurrentSelection.FirstOrDefault() is MomentDto moment)
-            _viewModel.OpenMomentCommand.Execute(moment);
+        if (e.CurrentSelection.FirstOrDefault() is PostDto post)
+            _viewModel.OpenPostCommand.Execute(post);
 
         if (sender is CollectionView collectionView)
             collectionView.SelectedItem = null;

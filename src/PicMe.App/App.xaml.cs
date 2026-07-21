@@ -40,7 +40,7 @@ public partial class App : Application
         {
             var api = (ApiService)Services.GetService(typeof(ApiService))!;
             var me = await api.GetMeAsync();
-            await Shell.Current.GoToAsync(me.HasPartner ? Routes.Feed : Routes.Pairing);
+            await Shell.Current.GoToAsync(me.HasPartner ? Routes.Posts : Routes.Pairing);
         }
         catch
         {

@@ -75,27 +75,37 @@ public class ApiService
         return await ReadAsync<DuoResponse>(resp);
     }
 
-    // ---------- Moments ----------
+    // ---------- Prompts ----------
 
-    public async Task<List<MomentDto>> GetMomentsAsync()
+    public async Task<List<string>> GetPromptsAsync()
     {
         ApplyAuth();
-        return await ReadAsync<List<MomentDto>>(await _http.GetAsync("/api/moments/"));
+        return await ReadAsync<List<string>>(await _http.GetAsync("/api/prompts"));
     }
 
-    public async Task<MomentDto> GetMomentAsync(string id)
+    // ---------- Posts ----------
+
+    public async Task<List<PostDto>> GetPostsAsync()
     {
         ApplyAuth();
-        return await ReadAsync<MomentDto>(await _http.GetAsync($"/api/moments/{id}"));
+        return await ReadAsync<List<PostDto>>(await _http.GetAsync("/api/posts/"));
     }
 
-    public Task<MomentDto> StartMomentAsync(string photoPath, string? caption)
-        => UploadAsync("/api/moments/", photoPath, caption);
+    public async Task<PostDto> GetPostAsync(string id)
+    {
+        ApplyAuth();
+        return await ReadAsync<PostDto>(await _http.GetAsync($"/api/posts/{id}"));
+    }
 
-    public Task<MomentDto> CompleteMomentAsync(string id, string photoPath, string? caption)
-        => UploadAsync($"/api/moments/{id}/complete", photoPath, caption);
+    /// <summary>A startet einen Post zu einem Prompt und versiegelt seine Hälfte.</summary>
+    public Task<PostDto> StartPostAsync(string prompt, string photoPath, string? caption)
+        => UploadAsync("/api/posts/", photoPath, caption, prompt);
 
-    private async Task<MomentDto> UploadAsync(string url, string photoPath, string? caption)
+    /// <summary>B ergänzt seine Hälfte blind und versiegelt (löst den Reveal aus).</summary>
+    public Task<PostDto> CompletePostAsync(string id, string photoPath, string? caption)
+        => UploadAsync($"/api/posts/{id}/complete", photoPath, caption, prompt: null);
+
+    private async Task<PostDto> UploadAsync(string url, string photoPath, string? caption, string? prompt)
     {
         ApplyAuth();
 
@@ -105,9 +115,11 @@ public class ApiService
         fileContent.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
         content.Add(fileContent, "photo", Path.GetFileName(photoPath));
         content.Add(new StringContent(caption ?? string.Empty), "caption");
+        if (prompt is not null)
+            content.Add(new StringContent(prompt), "prompt");
 
         var resp = await _http.PostAsync(url, content);
-        return await ReadAsync<MomentDto>(resp);
+        return await ReadAsync<PostDto>(resp);
     }
 
     // ---------- Helper ----------

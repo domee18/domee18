@@ -1,6 +1,7 @@
 # PicMe.App 📸 (.NET MAUI Client)
 
-Der plattformübergreifende Client (Android/iOS) für **PicMe – geht nur zu zweit**.
+Der plattformübergreifende Client (Android/iOS) für **PicMe – ein Post existiert
+nur zu zweit**.
 
 Die vollständige Setup-, Start- und Store-Anleitung steht in der
 [`PICME.md`](../../PICME.md) im Repository-Wurzelverzeichnis.
@@ -8,8 +9,10 @@ Die vollständige Setup-, Start- und Store-Anleitung steht in der
 ## Architektur (Kurzüberblick)
 
 - **MVVM** mit `CommunityToolkit.Mvvm` (`ObservableObject`, `RelayCommand`)
-- **Shell-Navigation** mit Top-Level-Routen `login` / `pairing` / `feed`
-  und den Push-Routen `register` / `newmoment` / `moment`
+- **Shell-Navigation** mit Top-Level-Routen `login` / `pairing` / `posts`
+  und den Push-Routen `register` / `newpost` / `post`
+- **Blind-/Reveal-Regel clientseitig**: Die Partner-Hälfte wird erst gerendert,
+  wenn `PostStatus == Revealed`; vorher ist sie serverseitig gar nicht enthalten.
 - **DI**: Services und ViewModels werden in `MauiProgram.cs` registriert;
   Seiten lösen ihr ViewModel über `App.Services` auf.
 - **Backend-Anbindung**: `Services/ApiService.cs` (typisierter `HttpClient`),
@@ -22,9 +25,9 @@ Die vollständige Setup-, Start- und Store-Anleitung steht in der
 ```
 Config/       ApiConfig (Basis-URL je Plattform)
 Services/     AuthState, ApiService
-ViewModels/   Login, Register, Pairing, Feed, NewMoment, MomentDetail
+ViewModels/   Login, Register, Pairing, Posts, NewPost, PostDetail
 Views/        zugehörige XAML-Seiten
-Converters/   Status → Text/Farbe, InvertedBool, StringNotEmpty
+Converters/   Status → Text/Farbe/Bool, InvertedBool, StringNotEmpty
 Platforms/    plattformspezifische Einstiegspunkte & Manifeste
 Resources/    Styles, Icons, Splash, Fonts
 ```

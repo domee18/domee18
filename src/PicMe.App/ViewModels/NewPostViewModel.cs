@@ -1,12 +1,16 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PicMe.Services;
 
 namespace PicMe.ViewModels;
 
-public partial class NewMomentViewModel : BaseViewModel
+public partial class NewPostViewModel : BaseViewModel
 {
     private readonly ApiService _api;
+
+    [ObservableProperty]
+    private string _prompt = string.Empty;
 
     [ObservableProperty]
     private string? _photoPath;
@@ -14,17 +18,52 @@ public partial class NewMomentViewModel : BaseViewModel
     [ObservableProperty]
     private string _caption = string.Empty;
 
+    public ObservableCollection<string> Suggestions { get; } = new();
+
     public bool HasPhoto => !string.IsNullOrEmpty(PhotoPath);
+    public bool CanSubmit => HasPhoto && !string.IsNullOrWhiteSpace(Prompt);
 
     partial void OnPhotoPathChanged(string? value)
     {
         OnPropertyChanged(nameof(HasPhoto));
+        OnPropertyChanged(nameof(CanSubmit));
         SubmitCommand.NotifyCanExecuteChanged();
     }
 
-    public NewMomentViewModel(ApiService api)
+    partial void OnPromptChanged(string value)
+    {
+        OnPropertyChanged(nameof(CanSubmit));
+        SubmitCommand.NotifyCanExecuteChanged();
+    }
+
+    public NewPostViewModel(ApiService api)
     {
         _api = api;
+    }
+
+    [RelayCommand]
+    public async Task LoadSuggestionsAsync()
+    {
+        if (Suggestions.Count > 0)
+            return;
+
+        try
+        {
+            var prompts = await _api.GetPromptsAsync();
+            foreach (var p in prompts)
+                Suggestions.Add(p);
+        }
+        catch
+        {
+            // Vorschläge sind optional – ein leeres Feld bleibt bedienbar.
+        }
+    }
+
+    [RelayCommand]
+    private void UseSuggestion(string? suggestion)
+    {
+        if (!string.IsNullOrWhiteSpace(suggestion))
+            Prompt = suggestion;
     }
 
     [RelayCommand]
@@ -63,18 +102,18 @@ public partial class NewMomentViewModel : BaseViewModel
         }
     }
 
-    [RelayCommand(CanExecute = nameof(HasPhoto))]
+    [RelayCommand(CanExecute = nameof(CanSubmit))]
     private async Task SubmitAsync()
     {
-        if (IsBusy || string.IsNullOrEmpty(PhotoPath))
+        if (IsBusy || !CanSubmit)
             return;
 
         try
         {
             IsBusy = true;
             ErrorMessage = null;
-            await _api.StartMomentAsync(PhotoPath, Caption);
-            await Shell.Current.GoToAsync(Routes.Feed);
+            await _api.StartPostAsync(Prompt.Trim(), PhotoPath!, Caption);
+            await Shell.Current.GoToAsync(Routes.Posts);
         }
         catch (ApiException ex)
         {
@@ -82,7 +121,7 @@ public partial class NewMomentViewModel : BaseViewModel
         }
         catch (Exception)
         {
-            ErrorMessage = "Der Moment konnte nicht gesendet werden.";
+            ErrorMessage = "Der Post konnte nicht gesendet werden.";
         }
         finally
         {

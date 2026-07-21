@@ -3,15 +3,14 @@ using PicMe.Shared;
 
 namespace PicMe.Converters;
 
-public class MomentStatusToTextConverter : IValueConverter
+public class PostStatusToTextConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is MomentStatus status
+        => value is PostStatus status
             ? status switch
             {
-                MomentStatus.Pending => "wartet auf die zweite Hälfte",
-                MomentStatus.Completed => "vollständig – uns",
-                MomentStatus.Expired => "Zeitfenster abgelaufen",
+                PostStatus.AwaitingPartner => "wartet auf die zweite Hälfte",
+                PostStatus.Revealed => "enthüllt",
                 _ => string.Empty
             }
             : string.Empty;
@@ -20,18 +19,35 @@ public class MomentStatusToTextConverter : IValueConverter
         => throw new NotSupportedException();
 }
 
-public class MomentStatusToColorConverter : IValueConverter
+public class PostStatusToColorConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is MomentStatus status
+        => value is PostStatus status
             ? status switch
             {
-                MomentStatus.Pending => Color.FromArgb("#E9A200"),
-                MomentStatus.Completed => Color.FromArgb("#2FB170"),
-                MomentStatus.Expired => Color.FromArgb("#B0B0B0"),
+                PostStatus.AwaitingPartner => Color.FromArgb("#E9A200"),
+                PostStatus.Revealed => Color.FromArgb("#2FB170"),
                 _ => Colors.Gray
             }
             : Colors.Gray;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+public class PostStatusIsRevealedConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is PostStatus.Revealed;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+public class PostStatusIsSealedConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is PostStatus.AwaitingPartner;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();

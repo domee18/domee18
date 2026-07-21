@@ -5,15 +5,15 @@ using PicMe.Shared;
 
 namespace PicMe.ViewModels;
 
-public partial class MomentDetailViewModel : BaseViewModel, IQueryAttributable
+public partial class PostDetailViewModel : BaseViewModel, IQueryAttributable
 {
     private readonly ApiService _api;
 
     [ObservableProperty]
-    private string? _momentId;
+    private string? _postId;
 
     [ObservableProperty]
-    private MomentDto? _moment;
+    private PostDto? _post;
 
     [ObservableProperty]
     private string? _completePhotoPath;
@@ -21,18 +21,21 @@ public partial class MomentDetailViewModel : BaseViewModel, IQueryAttributable
     [ObservableProperty]
     private string _completeCaption = string.Empty;
 
-    public bool IsWaitingForMe => Moment?.IsWaitingForMe ?? false;
-    public bool IsCompleted => Moment?.Status == MomentStatus.Completed;
-    public bool IsExpired => Moment?.Status == MomentStatus.Expired;
+    public bool IsRevealed => Post?.Status == PostStatus.Revealed;
+
+    /// <summary>Ich muss meine Hälfte noch blind versiegeln.</summary>
+    public bool IsWaitingForMe => Post?.IsWaitingForMe ?? false;
+
+    /// <summary>Ich habe gestartet und warte darauf, dass mein:e Partner:in blind ergänzt.</summary>
     public bool IsWaitingForPartner =>
-        Moment is { Status: MomentStatus.Pending } && !Moment.IsWaitingForMe;
+        Post is { Status: PostStatus.AwaitingPartner, IsMine: true };
+
     public bool HasCompletePhoto => !string.IsNullOrEmpty(CompletePhotoPath);
 
-    partial void OnMomentChanged(MomentDto? value)
+    partial void OnPostChanged(PostDto? value)
     {
+        OnPropertyChanged(nameof(IsRevealed));
         OnPropertyChanged(nameof(IsWaitingForMe));
-        OnPropertyChanged(nameof(IsCompleted));
-        OnPropertyChanged(nameof(IsExpired));
         OnPropertyChanged(nameof(IsWaitingForPartner));
     }
 
@@ -42,7 +45,7 @@ public partial class MomentDetailViewModel : BaseViewModel, IQueryAttributable
         CompleteCommand.NotifyCanExecuteChanged();
     }
 
-    public MomentDetailViewModel(ApiService api)
+    public PostDetailViewModel(ApiService api)
     {
         _api = api;
     }
@@ -51,7 +54,7 @@ public partial class MomentDetailViewModel : BaseViewModel, IQueryAttributable
     {
         if (query.TryGetValue("id", out var value))
         {
-            MomentId = value?.ToString();
+            PostId = value?.ToString();
             _ = LoadAsync();
         }
     }
@@ -59,14 +62,16 @@ public partial class MomentDetailViewModel : BaseViewModel, IQueryAttributable
     [RelayCommand]
     private async Task LoadAsync()
     {
-        if (IsBusy || string.IsNullOrEmpty(MomentId))
+        if (IsBusy || string.IsNullOrEmpty(PostId))
             return;
 
         try
         {
             IsBusy = true;
             ErrorMessage = null;
-            Moment = await _api.GetMomentAsync(MomentId);
+            // Es wird stets nur der Post in seinem aktuellen Zustand geladen.
+            // Die Partner-Hälfte ist vor dem Reveal serverseitig gar nicht enthalten.
+            Post = await _api.GetPostAsync(PostId);
         }
         catch (ApiException ex)
         {
@@ -121,14 +126,15 @@ public partial class MomentDetailViewModel : BaseViewModel, IQueryAttributable
     [RelayCommand(CanExecute = nameof(HasCompletePhoto))]
     private async Task CompleteAsync()
     {
-        if (IsBusy || string.IsNullOrEmpty(MomentId) || string.IsNullOrEmpty(CompletePhotoPath))
+        if (IsBusy || string.IsNullOrEmpty(PostId) || string.IsNullOrEmpty(CompletePhotoPath))
             return;
 
         try
         {
             IsBusy = true;
             ErrorMessage = null;
-            Moment = await _api.CompleteMomentAsync(MomentId, CompletePhotoPath, CompleteCaption);
+            // Antwort ist bereits revealed -> beide Hälften kommen jetzt (und erst jetzt) zurück.
+            Post = await _api.CompletePostAsync(PostId, CompletePhotoPath, CompleteCaption);
             CompletePhotoPath = null;
         }
         catch (ApiException ex)
@@ -137,7 +143,7 @@ public partial class MomentDetailViewModel : BaseViewModel, IQueryAttributable
         }
         catch (Exception)
         {
-            ErrorMessage = "Die zweite Hälfte konnte nicht gesendet werden.";
+            ErrorMessage = "Deine Hälfte konnte nicht gesendet werden.";
         }
         finally
         {
@@ -146,7 +152,7 @@ public partial class MomentDetailViewModel : BaseViewModel, IQueryAttributable
     }
 
     [RelayCommand]
-    private Task BackToFeedAsync() => Shell.Current.GoToAsync(Routes.Feed);
+    private Task BackToPostsAsync() => Shell.Current.GoToAsync(Routes.Posts);
 
     private static async Task<string> CopyLocalAsync(FileResult photo)
     {

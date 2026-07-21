@@ -1,32 +1,76 @@
-# PicMe – geht nur zu zweit 💜
+# PicMe – ein Post existiert nur zu zweit 💜
 
-Ein Beitrag, der ohne eine zweite Person gar nicht existieren kann: Du startest
-eine Hälfte (Foto), der Moment bleibt **unvollständig**, bis genau **deine
-Partner:in** innerhalb von X Stunden (Standard: 24h) die zweite Hälfte ergänzt.
-Erst dann entsteht ein gemeinsamer Split-Screen-Moment – „uns" statt „ich".
+**Ein Post existiert nur zu zweit:** A startet zu einem **Prompt** eine Hälfte und
+**versiegelt** sie. B (genau eine gekoppelte Person) ergänzt seine Hälfte **blind**
+– sieht As Hälfte dabei nicht. Sobald **beide** versiegelt haben, wird beiden
+**gleichzeitig** das zusammengesetzte Ganze enthüllt. **Kein öffentlicher Feed,
+keine Likes.**
 
-Der Clou steckt in der Mechanik selbst: **Ohne eine gekoppelte Person kann man
-die App nicht benutzen.** Der Kaltstart-Loop (jemanden einladen) ist damit kein
-Marketing-Trick, sondern Teil des Produkts.
+## Die nicht verhandelbare Kernregel
+
+> Bs Hälfte darf niemals ausgeliefert werden, bevor beide versiegelt haben.
+
+Das wird **serverseitig an genau einer zentralen Stelle** erzwungen:
+
+- **`src/PicMe.Api/Endpoints/EndpointHelpers.cs` → `ToDto(...)`.**
+  Jede API-Antwort, die einen Post enthält, läuft durch diese Abbildung. Sie
+  liefert die *Partner*-Hälfte (Foto-URL **und** Text) nur dann, wenn
+  `Status == Revealed`. Vorher sind diese Felder `null` – es gibt sie in der
+  Antwort schlicht nicht.
+- Der Client fragt/rendert die Partner-Hälfte erst bei `Revealed`
+  (`PostDetailViewModel.IsRevealed`, Sichtbarkeit im XAML daran gebunden).
+  **Kein Vorladen** – die Daten sind vor dem Reveal nicht einmal auf dem Gerät.
+
+Weil A beim Erstellen sofort versiegelt, ist der einzige noch offene Zustand
+„A versiegelt, B fehlt". In dem Moment, in dem B versiegelt, springt der Status
+auf `Revealed`, und dieselbe zentrale Abbildung gibt ab sofort beiden beide
+Hälften zurück – gleichzeitig.
 
 ---
 
-## Was ist enthalten
+## Architektur
 
-| Teil | Technologie | Zweck |
-|------|-------------|-------|
-| `src/PicMe.App` | **.NET MAUI** (Android/iOS) | Mobile App, MVVM |
-| `src/PicMe.Api` | **ASP.NET Core** + **EF Core/SQLite** | Backend, Login, Datenbank, Foto-Upload |
-| `src/PicMe.Shared` | .NET Klassenbibliothek | gemeinsame DTOs |
+| Projekt | Technologie | Zweck |
+|---|---|---|
+| `src/PicMe.App` | **.NET MAUI** (Android/iOS) | Client, MVVM + Shell |
+| `src/PicMe.Api` | **ASP.NET Core** + **EF Core/SQLite** | Login, Datenbank, Pairing, Posts, zentrale Reveal-Regel |
+| `src/PicMe.Shared` | .NET-Klassenbibliothek | gemeinsame DTOs (`PostDto`, `PostStatus`, …) |
 
-**Funktionsumfang**
+**Warum ein „Duo"?** „Genau eine Person B einladen" wird als dauerhafte
+1:1-Kopplung (Invite-Code → Duo) umgesetzt. Das erfüllt „nur zu zweit" und macht
+das Einladen zur zwingenden Voraussetzung fürs Benutzen (Kaltstart steckt in der
+Mechanik).
 
-- Registrierung & Login (JWT, Passwörter per PBKDF2 gehasht)
-- Kopplung zweier Nutzer zu einem „Duo" über einen Einladungscode
-- Zwang zur Kopplung: ohne Partner:in kein Feed, keine Momente
-- Moment starten (Foto + Text) → Partner:in ergänzt zweite Hälfte innerhalb X Stunden
-- Automatischer Ablauf (`Expired`), wenn das Zeitfenster verstreicht
-- Gemeinsamer Feed mit Status (offen / vollständig / abgelaufen)
+### Ablauf (State Machine eines Posts)
+
+```
+A: POST /api/posts  (prompt + Foto)      ──►  Status = AwaitingPartner
+                                              (A sieht nur seine Hälfte)
+B: POST /api/posts/{id}/complete (Foto)  ──►  Status = Revealed
+                                              (beide sehen jetzt beide Hälften)
+```
+
+---
+
+## Meilensteine (so ist der Code strukturiert)
+
+Jeder Meilenstein hält Backend + Shared für sich kompilierbar; der Client baut,
+sobald das Shared-Projekt steht.
+
+1. **M1 – Domäne & Vertrag:** `PicMe.Shared` (`PostDto`, `PostStatus`),
+   API-Entities (`Post` mit `Prompt`, Initiator-/Partner-Hälfte, `RevealedAt`).
+2. **M2 – Zentrale Regel:** `EndpointHelpers.ToDto` mit der Reveal-Sperre.
+3. **M3 – Backend-Lifecycle:** Auth, Pairing (`DuoEndpoints`), `PostEndpoints`
+   (start/complete/list/detail), `PromptEndpoints`.
+4. **M4 – Client-Grundgerüst:** Auth + Pairing, Shell-Navigation, `ApiService`.
+5. **M5 – Client-Kern:** `NewPostPage` (Prompt + versiegeln), `PostDetailPage`
+   (blind ergänzen / Reveal), `PostsPage` (private Liste).
+6. **M6 – Store-Konfiguration & README** (dieses Dokument).
+
+> **Hinweis zur Build-Verifikation:** Diese Entwicklungsumgebung hat kein
+> .NET SDK, daher wurde nicht kompiliert. Der Code folgt durchgängig den
+> Standard-Mustern von MAUI/ASP.NET Core. Führe lokal `dotnet build` aus und
+> melde etwaige Meldungen – siehe unten.
 
 ---
 
@@ -34,14 +78,20 @@ Marketing-Trick, sondern Teil des Produkts.
 
 - [.NET SDK 9.0+](https://dotnet.microsoft.com/download)
 - MAUI-Workload: `dotnet workload install maui`
-- Android SDK + ein Emulator (via Visual Studio oder Android Studio)
-- Für iOS zusätzlich: ein **Mac mit Xcode** (Apple-Vorgabe, gilt auch für den Store)
+- Android SDK + Emulator (Visual Studio 2022 mit „.NET Multi-platform App UI development" oder Android Studio)
+- Für iOS zusätzlich ein **Mac mit Xcode** (Apple-Vorgabe, auch für den Store)
+
+Prüfen, dass alles kompiliert:
+
+```bash
+dotnet build PicMe.sln
+```
 
 ---
 
-## Lokal testen (Android-Emulator)
+## Lokal testen (Windows, Android-Emulator)
 
-Du brauchst **zwei** Dinge gleichzeitig: das Backend und die App.
+Du brauchst **zwei** Dinge parallel: Backend + App.
 
 ### 1. Backend starten
 
@@ -50,95 +100,87 @@ cd src/PicMe.Api
 dotnet run
 ```
 
-Die API lauscht auf `http://localhost:5088`. Beim ersten Start wird die
-SQLite-Datenbank `picme.db` automatisch angelegt. Test-UI (Swagger):
-<http://localhost:5088/swagger>.
-
-> Der Android-Emulator erreicht diesen Host über die Sonderadresse
-> `10.0.2.2` – genau das ist in `src/PicMe.App/Config/ApiConfig.cs` hinterlegt.
-> Cleartext-HTTP ist für die Entwicklung in `AndroidManifest.xml` und der
-> iOS-`Info.plist` freigeschaltet.
+- API: `http://localhost:5088`  •  Swagger-Test-UI: `http://localhost:5088/swagger`
+- Beim ersten Start wird die SQLite-DB `picme.db` automatisch angelegt.
+- Der Android-Emulator erreicht den Windows-Host über `10.0.2.2` – so in
+  `src/PicMe.App/Config/ApiConfig.cs` hinterlegt. Cleartext-HTTP ist für die
+  Entwicklung in `AndroidManifest.xml` (und iOS-`Info.plist`) freigeschaltet.
 
 ### 2. App starten
+
+In Visual Studio: `PicMe.App` als Startprojekt, Android-Emulator als Ziel, F5.
+Oder per CLI:
 
 ```bash
 cd src/PicMe.App
 dotnet build -t:Run -f net9.0-android
 ```
 
-Oder in Visual Studio das Projekt `PicMe.App` mit einem Android-Emulator als
-Ziel starten.
+### 3. Den „nur zu zweit"-Loop durchspielen
 
-### 3. Den „geht nur zu zweit"-Loop ausprobieren
+Da es zwei Personen braucht, simulierst du beide Seiten (zweiter Emulator –
+oder abmelden und ein zweites Konto):
 
-Da die Mechanik zwei Personen braucht, simulierst du beide Seiten:
+1. **A** registrieren → Kopplungsseite → „Einladungscode erzeugen" → Code merken.
+2. **B** registrieren → Code eingeben → „Beitreten". Jetzt seid ihr ein Duo.
+3. **A**: „Hälfte starten" → Prompt wählen, Foto machen, **Versiegeln & senden**.
+   → A sieht *nur* die eigene Hälfte, Status „wartet".
+4. **B**: Post öffnen → sieht **nur den Prompt**, *nicht* As Foto (blind) →
+   Foto machen → **Versiegeln & enthüllen**.
+5. Ab jetzt sehen **beide** das zusammengesetzte Ganze. ✅
 
-1. **Person A** registrieren → landet auf der Kopplungs-Seite → „Einladungscode
-   erzeugen" → Code notieren.
-2. **Person B**: entweder einen zweiten Emulator starten, oder A abmelden und ein
-   zweites Konto registrieren. Auf der Kopplungs-Seite den Code von A eingeben →
-   „Beitreten".
-3. Jetzt sind beide ein Duo. **A** startet einen Moment (Foto + Text).
-4. **B** öffnet den Moment im Feed und ergänzt die zweite Hälfte → fertiger
-   Split-Screen-Moment. ✅
-
-> Fotos im Android-Emulator: Die Kamera zeigt eine simulierte Szene; „Galerie"
-> nutzt die vorinstallierten Beispielbilder. Beides genügt zum Testen.
+> Prüfen, dass die Regel hält: Solange der Post `AwaitingPartner` ist, liefert
+> `GET /api/posts/{id}` (auch in Swagger, mit Bs Token) **keine** `partnerPhotoUrl`.
+> Erst nach `complete` ist sie gesetzt.
 
 ---
 
 ## API-Überblick
 
 | Methode | Pfad | Auth | Zweck |
-|---------|------|------|-------|
-| POST | `/api/auth/register` | – | Konto anlegen, Token erhalten |
-| POST | `/api/auth/login` | – | Einloggen, Token erhalten |
+|---|---|---|---|
+| POST | `/api/auth/register` | – | Konto anlegen, Token |
+| POST | `/api/auth/login` | – | Login, Token |
 | GET | `/api/me` | ✔ | Profil + Partner-Status |
 | POST | `/api/invites` | ✔ | Einladungscode erzeugen |
-| POST | `/api/invites/accept` | ✔ | Code einlösen → Duo entsteht |
+| POST | `/api/invites/accept` | ✔ | Code einlösen → Duo |
 | GET | `/api/duo` | ✔ | aktuelles Duo |
-| GET | `/api/moments` | ✔ | Feed des Duos |
-| GET | `/api/moments/{id}` | ✔ | einzelner Moment |
-| POST | `/api/moments` | ✔ | Moment starten (multipart: `photo`, `caption`) |
-| POST | `/api/moments/{id}/complete` | ✔ | zweite Hälfte (multipart: `photo`, `caption`) |
-
-Das Zeitfenster ist in `src/PicMe.Api/appsettings.json` unter
-`Moments:WindowHours` konfigurierbar.
+| GET | `/api/prompts` | ✔ | Prompt-Vorschläge |
+| GET | `/api/posts` | ✔ | private Liste (Partner-Hälften vor Reveal ausgeblendet) |
+| GET | `/api/posts/{id}` | ✔ | einzelner Post (dito) |
+| POST | `/api/posts` | ✔ | A startet + versiegelt (multipart: `prompt`, `photo`, `caption`) |
+| POST | `/api/posts/{id}/complete` | ✔ | B ergänzt blind + Reveal (multipart: `photo`, `caption`) |
 
 ---
 
-## Weg zum App Store / Play Store
+## Weg zu App Store / Google Play
 
-Der Code ist so strukturiert, dass ein Release möglich ist. Dafür sind noch
-folgende Schritte nötig, die eigene Accounts/Infrastruktur erfordern:
+Der Code ist release-fähig strukturiert; für die Einreichung fehlen Schritte, die
+eigene Accounts/Infrastruktur brauchen:
 
-1. **Backend hosten.** Die lokale API (`localhost`) funktioniert nur beim
-   Entwickeln. Für eine echte App das Backend deployen (z. B. Azure App Service,
-   Container) und statt SQLite eine Server-Datenbank (z. B. PostgreSQL/SQL
-   Server) nutzen. Danach in `ApiConfig.cs` die **HTTPS**-Produktions-URL setzen
-   und die Cleartext-/ATS-Ausnahmen wieder entfernen.
-2. **Signaturen & Konten.**
-   - iOS: Apple Developer Program (99 $/Jahr), Bundle-ID, Provisioning,
-     Build/Upload über einen Mac mit Xcode.
-   - Android: Google Play Developer-Konto (einmalig 25 $), signiertes `.aab`.
-3. **App-Icons/Splash** durch finale Grafiken ersetzen
-   (`Resources/AppIcon`, `Resources/Splash`).
+1. **Backend hosten.** `localhost` gilt nur für die Entwicklung. Backend deployen
+   (z. B. Azure App Service/Container), SQLite gegen eine Server-DB tauschen
+   (PostgreSQL/SQL Server), in `ApiConfig.cs` die **HTTPS**-Produktions-URL
+   setzen und die Cleartext-/ATS-Ausnahmen entfernen. Fotos statt lokalem
+   Dateisystem in einen Objektspeicher (z. B. Azure Blob/S3) auslagern.
+2. **Signaturen & Konten.** iOS: Apple Developer Program (99 $/Jahr), Bundle-ID,
+   Provisioning, Build/Upload via Mac + Xcode. Android: Google Play Console
+   (einmalig 25 $), signiertes `.aab`.
+3. **App-Icons/Splash** durch finale Grafiken ersetzen (`Resources/AppIcon`, `Resources/Splash`).
 4. **Fonts ergänzen** (siehe `src/PicMe.App/Resources/Fonts/README.md`).
-5. **Datenschutz.** Kamera-/Foto-Zugriff ist in den Manifesten begründet;
-   für den Store zusätzlich eine Datenschutzerklärung und die Angaben zur
-   Datennutzung hinterlegen.
+5. **Datenschutz.** Kamera-/Foto-Zugriff ist begründet; für den Store zusätzlich
+   Datenschutzerklärung + Datennutzungsangaben hinterlegen.
 
-> **Sicherheitshinweis:** Der JWT-Signaturschlüssel in `appsettings.json` ist
-> ein **Entwicklungs-Platzhalter**. Vor jedem echten Einsatz durch einen
-> geheimen, ausreichend langen Schlüssel ersetzen (z. B. per Umgebungsvariable
-> oder Secret Store).
+> **Sicherheit:** Der JWT-Schlüssel in `appsettings.json` ist ein Dev-Platzhalter
+> und muss vor echtem Einsatz durch ein Secret ersetzt werden
+> (Umgebungsvariable/Secret Store).
 
 ---
 
-## Bekannte Grenzen (bewusst schlank gehalten)
+## Bewusste Grenzen
 
-- Kein Push/Realtime: die App aktualisiert per Pull-to-Refresh bzw.
-  „Status prüfen". Für Produktion wären Push-Notifications sinnvoll.
-- Ein Duo ist auf **eine** Partner:in ausgelegt (so ist das Konzept gedacht).
-- Momente werden nicht serverseitig via Hintergrundjob abgelaufen, sondern beim
-  nächsten Abruf „lazy" auf `Expired` gesetzt.
+- Kein Push/Realtime: Aktualisierung per Pull-to-Refresh bzw. „Status prüfen".
+  Für Produktion wären Push-Notifications sinnvoll (B benachrichtigen, dass eine
+  Hälfte auf ihn wartet; A beim Reveal).
+- Kein Zeitfenster/Ablauf – der Kern ist Seal + Blind + Reveal.
+- Ein Duo ist bewusst auf **eine** Partner:in ausgelegt.

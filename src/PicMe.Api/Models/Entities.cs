@@ -32,23 +32,30 @@ public class Invite
     public DateTime? AcceptedAt { get; set; }
 }
 
-/// <summary>Ein geteilter Moment aus zwei Hälften.</summary>
-public class Moment
+/// <summary>
+/// Ein Post aus zwei blind erstellten Hälften.
+/// A (Initiator) versiegelt beim Erstellen; B (Partner) ergänzt blind.
+/// Sobald B versiegelt, wechselt der Status auf <see cref="PostStatus.Revealed"/>.
+/// </summary>
+public class Post
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid DuoId { get; set; }
 
+    public string Prompt { get; set; } = string.Empty;
+
+    // Hälfte A (Initiator) – wird beim Erstellen versiegelt.
     public Guid InitiatorId { get; set; }
     public string? InitiatorPhotoPath { get; set; }
     public string? InitiatorCaption { get; set; }
 
+    // Hälfte B (Partner) – wird blind ergänzt.
+    public Guid? PartnerId { get; set; }
+    public string? PartnerPhotoPath { get; set; }
+    public string? PartnerCaption { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public DateTime DeadlineAt { get; set; }
+    public DateTime? RevealedAt { get; set; }
 
-    public Guid? CompleterId { get; set; }
-    public string? CompleterPhotoPath { get; set; }
-    public string? CompleterCaption { get; set; }
-    public DateTime? CompletedAt { get; set; }
-
-    public MomentStatus Status { get; set; } = MomentStatus.Pending;
+    public PostStatus Status { get; set; } = PostStatus.AwaitingPartner;
 }

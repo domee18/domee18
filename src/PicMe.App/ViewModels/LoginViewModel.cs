@@ -31,7 +31,7 @@ public partial class LoginViewModel : BaseViewModel
             ErrorMessage = null;
             await _api.LoginAsync(Email.Trim(), Password);
             var me = await _api.GetMeAsync();
-            await Shell.Current.GoToAsync(me.HasPartner ? Routes.Feed : Routes.Pairing);
+            await Shell.Current.GoToAsync(me.HasPartner ? Routes.Posts : Routes.Pairing);
         }
         catch (ApiException ex)
         {

@@ -2,23 +2,29 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:PicMe.ViewModels"
-             x:Class="PicMe.Views.NewMomentPage"
-             x:DataType="vm:NewMomentViewModel"
+             x:Class="PicMe.Views.NewPostPage"
+             x:DataType="vm:NewPostViewModel"
              Title="Deine Hälfte">
 
     <ScrollView>
-        <VerticalStackLayout Padding="24" Spacing="18">
+        <VerticalStackLayout Padding="24" Spacing="16">
 
-            <Label Text="Starte einen Moment"
-                   Style="{StaticResource Headline}" />
-            <Label Text="Foto machen oder auswählen. Deine Person hat 24 Stunden, um die zweite Hälfte zu ergänzen."
+            <Label Text="Starte eine Hälfte" Style="{StaticResource Headline}" />
+            <Label Text="Wähle einen Prompt, versiegle deine Hälfte. Deine Person ergänzt blind – enthüllt wird beiden gleichzeitig."
                    Style="{StaticResource SubHeadline}" />
 
-            <Border StrokeShape="RoundRectangle 14" HeightRequest="280">
+            <Label Text="Prompt" FontAttributes="Bold" />
+            <Entry Placeholder="Worum geht es?" Text="{Binding Prompt}" />
+            <Picker x:Name="SuggestionPicker"
+                    Title="Vorschlag wählen…"
+                    ItemsSource="{Binding Suggestions}"
+                    SelectedIndexChanged="OnSuggestionSelected" />
+
+            <Label Text="Dein Foto" FontAttributes="Bold" Margin="0,6,0,0" />
+            <Border StrokeShape="RoundRectangle 14" HeightRequest="260">
                 <Grid>
                     <Label Text="Noch kein Foto"
-                           HorizontalOptions="Center"
-                           VerticalOptions="Center"
+                           HorizontalOptions="Center" VerticalOptions="Center"
                            TextColor="{StaticResource Gray400}"
                            IsVisible="{Binding HasPhoto, Converter={StaticResource InvertedBool}}" />
                     <Image Aspect="AspectFill"
@@ -28,22 +34,17 @@
             </Border>
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                <Button Grid.Column="0"
-                        Text="Kamera"
-                        Command="{Binding CapturePhotoCommand}" />
-                <Button Grid.Column="1"
-                        Text="Galerie"
-                        Command="{Binding PickPhotoCommand}" />
+                <Button Grid.Column="0" Text="Kamera" Command="{Binding CapturePhotoCommand}" />
+                <Button Grid.Column="1" Text="Galerie" Command="{Binding PickPhotoCommand}" />
             </Grid>
 
-            <Entry Placeholder="Bildunterschrift (optional)"
-                   Text="{Binding Caption}" />
+            <Entry Placeholder="Ein Wort/Satz dazu (optional)" Text="{Binding Caption}" />
 
             <Label Text="{Binding ErrorMessage}"
                    TextColor="#D9534F"
                    IsVisible="{Binding HasError}" />
 
-            <Button Text="Absenden"
+            <Button Text="Versiegeln &amp; senden"
                     Command="{Binding SubmitCommand}"
                     IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBool}}" />
 

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PicMe.ViewModels"
+             x:Class="PicMe.Views.PostDetailPage"
+             x:DataType="vm:PostDetailViewModel"
+             Title="Post">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="18">
+
+            <Label Text="{Binding Post.Prompt}" FontSize="20" FontAttributes="Bold" />
+
+            <!-- ENTHÜLLT: das zusammengesetzte Ganze -->
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding IsRevealed}">
+                <Border StrokeShape="RoundRectangle 16" HeightRequest="240">
+                    <Grid ColumnDefinitions="*,*">
+                        <Image Grid.Column="0" Aspect="AspectFill" Source="{Binding Post.MyPhotoUrl}" />
+                        <Image Grid.Column="1" Aspect="AspectFill" Source="{Binding Post.PartnerPhotoUrl}" />
+                        <BoxView Grid.Column="0" Grid.ColumnSpan="2"
+                                 WidthRequest="2" Color="White" HorizontalOptions="Center" />
+                    </Grid>
+                </Border>
+                <Label Text="Deine Hälfte" FontAttributes="Bold" />
+                <Label Text="{Binding Post.MyCaption}" />
+                <Label Text="{Binding Post.PartnerName, StringFormat='Hälfte von {0}'}" FontAttributes="Bold" Margin="0,6,0,0" />
+                <Label Text="{Binding Post.PartnerCaption}" />
+            </VerticalStackLayout>
+
+            <!-- ICH HABE GESTARTET, warte auf die blinde Hälfte -->
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding IsWaitingForPartner}">
+                <Border StrokeShape="RoundRectangle 16" HeightRequest="240">
+                    <Image Aspect="AspectFill" Source="{Binding Post.MyPhotoUrl}" />
+                </Border>
+                <Label Text="Deine Hälfte ist versiegelt." FontAttributes="Bold" TextColor="#E9A200" />
+                <Label Text="{Binding Post.PartnerName, StringFormat='{0} ergänzt blind. Sobald beide versiegelt sind, wird euch gleichzeitig das Ganze enthüllt.'}" />
+            </VerticalStackLayout>
+
+            <!-- ICH ERGÄNZE BLIND: die andere Hälfte ist bewusst NICHT sichtbar -->
+            <VerticalStackLayout Spacing="14" IsVisible="{Binding IsWaitingForMe}">
+                <Border StrokeShape="RoundRectangle 16" Padding="18" BackgroundColor="{StaticResource Gray100}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="🔒 Blind" FontAttributes="Bold" />
+                        <Label Text="{Binding Post.InitiatorName, StringFormat='{0} hat eine Hälfte versiegelt. Du siehst sie erst, wenn auch du versiegelt hast.'}"
+                               TextColor="{StaticResource Gray600}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Label Text="Deine Hälfte" FontAttributes="Bold" />
+                <Border StrokeShape="RoundRectangle 14" HeightRequest="220">
+                    <Grid>
+                        <Label Text="Dein Foto hier"
+                               HorizontalOptions="Center" VerticalOptions="Center"
+                               TextColor="{StaticResource Gray400}"
+                               IsVisible="{Binding HasCompletePhoto, Converter={StaticResource InvertedBool}}" />
+                        <Image Aspect="AspectFill"
+                               Source="{Binding CompletePhotoPath}"
+                               IsVisible="{Binding HasCompletePhoto}" />
+                    </Grid>
+                </Border>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <Button Grid.Column="0" Text="Kamera" Command="{Binding CapturePhotoCommand}" />
+                    <Button Grid.Column="1" Text="Galerie" Command="{Binding PickPhotoCommand}" />
+                </Grid>
+
+                <Entry Placeholder="Ein Wort/Satz dazu (optional)" Text="{Binding CompleteCaption}" />
+
+                <Button Text="Versiegeln &amp; enthüllen"
+                        Command="{Binding CompleteCommand}"
+                        IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBool}}" />
+            </VerticalStackLayout>
+
+            <Label Text="{Binding ErrorMessage}"
+                   TextColor="#D9534F"
+                   IsVisible="{Binding HasError}" />
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               HorizontalOptions="Center" />
+
+            <Button Text="Zurück"
+                    BackgroundColor="Transparent"
+                    TextColor="{StaticResource Primary}"
+                    Command="{Binding BackToPostsCommand}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

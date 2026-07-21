@@ -3,18 +3,18 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:PicMe.ViewModels"
              xmlns:shared="clr-namespace:PicMe.Shared;assembly=PicMe.Shared"
-             x:Class="PicMe.Views.FeedPage"
-             x:Name="FeedRoot"
-             x:DataType="vm:FeedViewModel"
+             x:Class="PicMe.Views.PostsPage"
+             x:Name="PostsRoot"
+             x:DataType="vm:PostsViewModel"
              Shell.NavBarIsVisible="False"
-             Title="Feed">
+             Title="PicMe">
 
     <Grid RowDefinitions="Auto,*,Auto">
 
         <!-- Kopfzeile -->
         <Grid Row="0" Padding="20,16" ColumnDefinitions="*,Auto" BackgroundColor="{StaticResource Primary}">
             <Label Grid.Column="0"
-                   Text="{Binding Greeting}"
+                   Text="{Binding Title}"
                    FontSize="20"
                    FontAttributes="Bold"
                    TextColor="White"
@@ -27,46 +27,49 @@
                     Command="{Binding LogoutCommand}" />
         </Grid>
 
-        <!-- Liste der Momente -->
+        <!-- Liste der Posts (privat, kein öffentlicher Feed, keine Likes) -->
         <RefreshView Grid.Row="1"
                      IsRefreshing="{Binding IsBusy}"
                      Command="{Binding LoadCommand}">
-            <CollectionView ItemsSource="{Binding Moments}"
+            <CollectionView ItemsSource="{Binding Posts}"
                             SelectionMode="Single"
-                            SelectionChanged="OnMomentSelected">
+                            SelectionChanged="OnPostSelected">
 
                 <CollectionView.EmptyView>
                     <VerticalStackLayout Padding="30" Spacing="10" VerticalOptions="Center">
-                        <Label Text="Noch keine gemeinsamen Momente."
+                        <Label Text="Noch nichts zu zweit."
                                HorizontalTextAlignment="Center"
                                FontSize="16" />
-                        <Label Text="Starte eine Hälfte – deine Person ergänzt die andere."
+                        <Label Text="Starte eine Hälfte – deine Person ergänzt blind. Enthüllt wird gleichzeitig."
                                HorizontalTextAlignment="Center"
                                TextColor="{StaticResource Gray500}" />
                     </VerticalStackLayout>
                 </CollectionView.EmptyView>
 
                 <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="shared:MomentDto">
+                    <DataTemplate x:DataType="shared:PostDto">
                         <Grid Padding="14,8">
                             <Border StrokeShape="RoundRectangle 16" Padding="0">
-                                <Grid RowDefinitions="200,Auto">
-                                    <Grid Row="0" ColumnDefinitions="*,*">
-                                        <Image Grid.Column="0"
-                                               Aspect="AspectFill"
-                                               Source="{Binding InitiatorPhotoUrl}" />
-                                        <Image Grid.Column="1"
-                                               Aspect="AspectFill"
-                                               Source="{Binding CompleterPhotoUrl}"
-                                               BackgroundColor="{StaticResource Gray200}" />
+                                <Grid RowDefinitions="180,Auto">
+
+                                    <!-- Enthüllt: zusammengesetztes Ganzes -->
+                                    <Grid Row="0" ColumnDefinitions="*,*" IsVisible="{Binding Status, Converter={StaticResource IsRevealed}}">
+                                        <Image Grid.Column="0" Aspect="AspectFill" Source="{Binding MyPhotoUrl}" />
+                                        <Image Grid.Column="1" Aspect="AspectFill" Source="{Binding PartnerPhotoUrl}" />
                                         <BoxView Grid.Column="0" Grid.ColumnSpan="2"
-                                                 WidthRequest="2"
-                                                 Color="White"
-                                                 HorizontalOptions="Center" />
+                                                 WidthRequest="2" Color="White" HorizontalOptions="Center" />
                                     </Grid>
+
+                                    <!-- Noch versiegelt: nichts von der anderen Hälfte sichtbar -->
+                                    <Grid Row="0" BackgroundColor="{StaticResource Gray200}"
+                                          IsVisible="{Binding Status, Converter={StaticResource IsSealed}}">
+                                        <Label Text="🔒 versiegelt"
+                                               HorizontalOptions="Center" VerticalOptions="Center"
+                                               TextColor="{StaticResource Gray600}" />
+                                    </Grid>
+
                                     <VerticalStackLayout Grid.Row="1" Padding="14,10" Spacing="4">
-                                        <Label Text="{Binding InitiatorName, StringFormat='von {0}'}"
-                                               FontAttributes="Bold" />
+                                        <Label Text="{Binding Prompt}" FontAttributes="Bold" />
                                         <Label Text="{Binding Status, Converter={StaticResource StatusText}}"
                                                TextColor="{Binding Status, Converter={StaticResource StatusColor}}"
                                                FontSize="13" />
@@ -79,11 +82,11 @@
             </CollectionView>
         </RefreshView>
 
-        <!-- Neuer Moment -->
+        <!-- Neuer Post -->
         <Button Grid.Row="2"
-                Text="＋ Moment starten"
+                Text="＋ Hälfte starten"
                 Margin="16"
-                Command="{Binding StartMomentCommand}" />
+                Command="{Binding StartPostCommand}" />
     </Grid>
 
 </ContentPage>

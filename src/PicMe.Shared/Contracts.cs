@@ -1,16 +1,13 @@
 namespace PicMe.Shared;
 
-/// <summary>Status eines geteilten Moments ("geht nur zu zweit").</summary>
-public enum MomentStatus
+/// <summary>Status eines Posts ("existiert nur zu zweit").</summary>
+public enum PostStatus
 {
-    /// <summary>Erste Hälfte da, wartet auf die zweite Hälfte der Partner:in.</summary>
-    Pending = 0,
+    /// <summary>A hat seine Hälfte versiegelt. Wartet darauf, dass B blind ergänzt.</summary>
+    AwaitingPartner = 0,
 
-    /// <summary>Beide Hälften vorhanden – der Moment ist vollständig ("uns").</summary>
-    Completed = 1,
-
-    /// <summary>Zeitfenster abgelaufen, ohne dass die zweite Hälfte ergänzt wurde.</summary>
-    Expired = 2
+    /// <summary>Beide Hälften versiegelt – das Ganze ist beiden gleichzeitig enthüllt.</summary>
+    Revealed = 1
 }
 
 // ---------- Auth ----------
@@ -39,25 +36,38 @@ public record AcceptInviteRequest(string Code);
 
 public record DuoResponse(string DuoId, string PartnerId, string PartnerName, DateTime Since);
 
-// ---------- Moments ----------
+// ---------- Posts ----------
 
-/// <summary>Ein geteilter Split-Screen-Moment aus zwei Hälften.</summary>
-public record MomentDto(
+/// <summary>
+/// Ein Post aus zwei blind erstellten Hälften. Die Felder sind IMMER relativ zur
+/// anfragenden Person aufgebaut ("Meine" vs. "Partner"). Die Partner-Hälfte ist
+/// vor dem Reveal serverseitig null – erzwungen an genau einer Stelle
+/// (<c>EndpointHelpers.ToDto</c>). Es gibt kein Vorladen.
+/// </summary>
+public record PostDto(
     string Id,
-    MomentStatus Status,
+    PostStatus Status,
+    string Prompt,
     string InitiatorId,
     string InitiatorName,
-    string? InitiatorPhotoUrl,
-    string? InitiatorCaption,
+    string PartnerName,
+
+    /// <summary>True, wenn die anfragende Person den Post gestartet hat.</summary>
+    bool IsMine,
+
+    /// <summary>True, wenn gerade ICH meine (blinde) Hälfte noch versiegeln muss.</summary>
+    bool IsWaitingForMe,
+
+    /// <summary>Meine eigene Hälfte – für mich immer sichtbar (sofern vorhanden).</summary>
+    string? MyPhotoUrl,
+    string? MyCaption,
+
+    /// <summary>Die Partner-Hälfte – NUR gesetzt, wenn <see cref="Status"/> == Revealed.</summary>
+    string? PartnerPhotoUrl,
+    string? PartnerCaption,
+
     DateTime CreatedAt,
-    DateTime DeadlineAt,
-    string? CompleterId,
-    string? CompleterName,
-    string? CompleterPhotoUrl,
-    string? CompleterCaption,
-    DateTime? CompletedAt,
-    /// <summary>True, wenn gerade ICH die zweite Hälfte ergänzen darf.</summary>
-    bool IsWaitingForMe);
+    DateTime? RevealedAt);
 
 /// <summary>Einheitliches Fehlerformat der API.</summary>
 public record ApiError(string Message);

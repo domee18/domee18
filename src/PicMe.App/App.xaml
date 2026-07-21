@@ -12,8 +12,10 @@
             </ResourceDictionary.MergedDictionaries>
 
             <conv:InvertedBoolConverter x:Key="InvertedBool" />
-            <conv:MomentStatusToTextConverter x:Key="StatusText" />
-            <conv:MomentStatusToColorConverter x:Key="StatusColor" />
+            <conv:PostStatusToTextConverter x:Key="StatusText" />
+            <conv:PostStatusToColorConverter x:Key="StatusColor" />
+            <conv:PostStatusIsRevealedConverter x:Key="IsRevealed" />
+            <conv:PostStatusIsSealedConverter x:Key="IsSealed" />
             <conv:StringNotEmptyConverter x:Key="StringNotEmpty" />
         </ResourceDictionary>
     </Application.Resources>

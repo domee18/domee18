@@ -11,7 +11,7 @@ public partial class AppShell : Shell
 
         // Detail-/Push-Seiten als Routen registrieren.
         Routing.RegisterRoute(Routes.Register, typeof(RegisterPage));
-        Routing.RegisterRoute(Routes.NewMoment, typeof(NewMomentPage));
-        Routing.RegisterRoute(Routes.Moment, typeof(MomentDetailPage));
+        Routing.RegisterRoute(Routes.NewPost, typeof(NewPostPage));
+        Routing.RegisterRoute(Routes.Post, typeof(PostDetailPage));
     }
 }

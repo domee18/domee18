@@ -80,7 +80,7 @@ public partial class PairingViewModel : BaseViewModel
             ErrorMessage = null;
             var duo = await _api.AcceptInviteAsync(CodeToAccept.Trim());
             StatusMessage = $"Ihr seid jetzt verbunden mit {duo.PartnerName}!";
-            await Shell.Current.GoToAsync(Routes.Feed);
+            await Shell.Current.GoToAsync(Routes.Posts);
         }
         catch (ApiException ex)
         {
@@ -109,7 +109,7 @@ public partial class PairingViewModel : BaseViewModel
             ErrorMessage = null;
             var me = await _api.GetMeAsync();
             if (me.HasPartner)
-                await Shell.Current.GoToAsync(Routes.Feed);
+                await Shell.Current.GoToAsync(Routes.Posts);
             else
                 StatusMessage = "Noch niemand verbunden – teile deinen Code oder gib den Code deiner Person ein.";
         }
