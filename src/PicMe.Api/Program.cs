@@ -15,6 +15,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // --- Dienste ---
 builder.Services.AddScoped<TokenService>();
 
+// --- Push (APNs direkt + FCM HTTP v1, ohne Fremd-SDK) ---
+builder.Services.Configure<PicMe.Api.Push.PushOptions>(builder.Configuration.GetSection("Push"));
+builder.Services.AddSingleton<PicMe.Api.Push.PushService>();
+
 // --- Authentifizierung (JWT) ---
 var jwt = builder.Configuration.GetSection("Jwt");
 var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!));
@@ -79,5 +83,6 @@ app.MapDuoEndpoints();
 app.MapPostEndpoints();
 app.MapPromptEndpoints();
 app.MapNotificationEndpoints();
+app.MapDeviceEndpoints();
 
 app.Run();

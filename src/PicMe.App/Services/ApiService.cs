@@ -122,6 +122,26 @@ public class ApiService
         return await ReadAsync<PostDto>(resp);
     }
 
+    // ---------- Geräte / Push ----------
+
+    /// <summary>
+    /// Registriert das FCM-/APNs-Token dieses Geräts fürs serverseitige Push.
+    /// Aufzurufen nach dem Login, sobald das native Token vorliegt (siehe PICME.md).
+    /// </summary>
+    public async Task RegisterDeviceAsync(string platform, string token)
+    {
+        ApplyAuth();
+        var resp = await _http.PostAsJsonAsync("/api/devices", new RegisterDeviceRequest(platform, token), _json);
+        await EnsureSuccessAsync(resp);
+    }
+
+    public async Task UnregisterDeviceAsync(string token)
+    {
+        ApplyAuth();
+        var resp = await _http.DeleteAsync($"/api/devices/{token}");
+        await EnsureSuccessAsync(resp);
+    }
+
     // ---------- Notifications ----------
 
     public async Task<List<NotificationDto>> GetNotificationsAsync()

@@ -50,7 +50,7 @@ public static class PostEndpoints
         // A startet einen Post zu einem Prompt und versiegelt seine Hälfte.
         // multipart/form-data: prompt, photo, caption
         group.MapPost("/", async (ClaimsPrincipal principal, HttpRequest request, AppDbContext db,
-            IWebHostEnvironment env, CancellationToken ct) =>
+            IWebHostEnvironment env, Push.PushService push, CancellationToken ct) =>
         {
             var uid = principal.GetUserId();
             var duo = await db.FindDuoAsync(uid);
@@ -83,10 +83,13 @@ public static class PostEndpoints
 
             var names = await db.LoadDuoNamesAsync(duo);
             var partnerId = duo.User1Id == uid ? duo.User2Id : duo.User1Id;
-            db.AddNotification(partnerId, NotificationType.PartnerWaiting, post.Id,
-                $"{names.GetValueOrDefault(uid, "Jemand")} hat eine Hälfte versiegelt zu: „{prompt}\". Ergänze deine blind, um zu enthüllen.");
+            var waitingMessage =
+                $"{names.GetValueOrDefault(uid, "Jemand")} hat eine Hälfte versiegelt zu: „{prompt}\". Ergänze deine blind, um zu enthüllen.";
+            db.AddNotification(partnerId, NotificationType.PartnerWaiting, post.Id, waitingMessage);
 
             await db.SaveChangesAsync(ct);
+
+            await push.SendAsync(db, partnerId, "Eine Hälfte wartet auf dich", waitingMessage, post.Id);
 
             return Results.Ok(EndpointHelpers.ToDto(post, request, names, uid));
         });
@@ -94,7 +97,7 @@ public static class PostEndpoints
         // B ergänzt seine Hälfte BLIND und versiegelt. Danach ist der Post revealed.
         // multipart/form-data: photo, caption
         group.MapPost("/{id}/complete", async (string id, ClaimsPrincipal principal, HttpRequest request,
-            AppDbContext db, IWebHostEnvironment env, CancellationToken ct) =>
+            AppDbContext db, IWebHostEnvironment env, Push.PushService push, CancellationToken ct) =>
         {
             var uid = principal.GetUserId();
             var duo = await db.FindDuoAsync(uid);
@@ -126,10 +129,13 @@ public static class PostEndpoints
             post.Status = PostStatus.Revealed; // beide versiegelt -> gleichzeitiger Reveal
 
             var names = await db.LoadDuoNamesAsync(duo);
-            db.AddNotification(post.InitiatorId, NotificationType.Revealed, post.Id,
-                $"{names.GetValueOrDefault(uid, "Jemand")} hat ergänzt – euer Post zu „{post.Prompt}\" ist enthüllt.");
+            var revealMessage =
+                $"{names.GetValueOrDefault(uid, "Jemand")} hat ergänzt – euer Post zu „{post.Prompt}\" ist enthüllt.";
+            db.AddNotification(post.InitiatorId, NotificationType.Revealed, post.Id, revealMessage);
 
             await db.SaveChangesAsync(ct);
+
+            await push.SendAsync(db, post.InitiatorId, "Enthüllt 💜", revealMessage, post.Id);
 
             return Results.Ok(EndpointHelpers.ToDto(post, request, names, uid));
         });

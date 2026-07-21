@@ -90,5 +90,10 @@ public record NotificationDto(
 
 public record UnreadCountResponse(int Count);
 
+// ---------- Geräte / Push ----------
+
+/// <summary>Registriert ein Gerät für Push. Platform: "ios" oder "android".</summary>
+public record RegisterDeviceRequest(string Platform, string Token);
+
 /// <summary>Einheitliches Fehlerformat der API.</summary>
 public record ApiError(string Message);

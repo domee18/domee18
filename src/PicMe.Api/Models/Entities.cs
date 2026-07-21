@@ -60,6 +60,16 @@ public class Post
     public PostStatus Status { get; set; } = PostStatus.AwaitingPartner;
 }
 
+/// <summary>Ein für Push registriertes Gerät (APNs- oder FCM-Token) einer Person.</summary>
+public class DeviceToken
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public string Platform { get; set; } = string.Empty; // "ios" | "android"
+    public string Token { get; set; } = string.Empty;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
 /// <summary>Eine an genau eine Person gerichtete Benachrichtigung.</summary>
 public class Notification
 {

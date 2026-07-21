@@ -154,6 +154,8 @@ oder abmelden und ein zweites Konto):
 | GET | `/api/notifications/unread-count` | ✔ | Anzahl ungelesener (Badge) |
 | POST | `/api/notifications/{id}/read` | ✔ | eine als gelesen markieren |
 | POST | `/api/notifications/read-all` | ✔ | alle als gelesen markieren |
+| POST | `/api/devices` | ✔ | Geräte-Token registrieren (`platform`, `token`) |
+| DELETE | `/api/devices/{token}` | ✔ | Geräte-Token abmelden |
 
 ---
 
@@ -178,13 +180,71 @@ du danach als B die Liste öffnest (bzw. Pull-to-Refresh), erscheint die
 OS-Benachrichtigung und das Badge. Umgekehrt beim Reveal für A. Auf Android 13+
 fragt die App beim ersten Mal die Benachrichtigungs-Berechtigung ab.
 
-> **Grenze – und der Weg zu „echtem" Push:** Lokale Benachrichtigungen erscheinen
-> nur, während die App im Vordergrund pollt. Für Push bei **geschlossener App**
-> braucht es **FCM (Android)** bzw. **APNs (iOS)**: ein Firebase-Projekt +
-> `google-services.json`, Geräte-Token-Registrierung und einen Versand im
-> Backend an genau die betroffene Person. Der `NotificationCoordinator` und die
-> serverseitige `Notifications`-Tabelle sind bereits die passende Nahtstelle
-> dafür – der Versand müsste nur zusätzlich an FCM/APNs gehen.
+> **Grenze:** Lokale Benachrichtigungen erscheinen nur, während die App im
+> Vordergrund pollt. Für Push bei **geschlossener App** siehe den nächsten
+> Abschnitt – der Versand ist serverseitig bereits eingebaut.
+
+---
+
+## Echtes Push über den eigenen Server (APNs direkt + FCM v1)
+
+Der Versand läuft **komplett über dein Backend** – kein Firebase-SDK, kein
+Firebase-Hosting. Nur die unvermeidliche letzte Zustellung geht über Apple
+(APNs) bzw. Google (FCM).
+
+**Was schon drin ist**
+
+- Tabelle `DeviceTokens` + Endpoints `POST/DELETE /api/devices`.
+- `PushService` lädt bei „start"/„reveal" die Tokens der betroffenen Person und
+  sendet:
+  - **iOS → APNs direkt** (`Push/ApnsSender.cs`): HTTP/2, JWT **ES256** signiert
+    mit deinem `.p8`-Key. **Kein Firebase.**
+  - **Android → FCM HTTP v1** (`Push/FcmSender.cs`): Service-Account → JWT
+    **RS256** → OAuth2-Access-Token → FCM-Aufruf. **Ohne Firebase-SDK**, nur HTTP.
+- Alles hinter `appsettings` → `Push`. Solange `Enabled=false` (Default) oder
+  Schlüssel fehlen, ist der Versand ein **No-Op** – die App baut und läuft ohne Keys.
+
+**Aktivieren (`src/PicMe.Api/appsettings.json`)**
+
+```jsonc
+"Push": {
+  "Enabled": true,
+  "Apns": {
+    "Enabled": true,
+    "KeyPath": "/pfad/zu/AuthKey_XXXX.p8",  // Apple .p8
+    "KeyId": "XXXXXXXXXX",
+    "TeamId": "YYYYYYYYYY",
+    "BundleId": "com.domee18.picme",
+    "UseSandbox": true                       // Debug-Builds = true, Release = false
+  },
+  "Fcm": {
+    "Enabled": true,
+    "ServiceAccountPath": "/pfad/zu/service-account.json"  // Firebase-Konsole
+  }
+}
+```
+
+> Die Schlüssel gehören **nicht** ins Repo. Lokal per Datei/Umgebungsvariablen,
+> in Produktion über einen Secret Store.
+
+**Der letzte, key-abhängige Schritt (Client-Token abrufen)**
+
+Damit ein Gerät Push empfängt, muss es sein Token registrieren
+(`ApiService.RegisterDeviceAsync("android"/"ios", token)` ist bereits da). Das
+**native Token** zu bekommen, ist plattformspezifisch und braucht deine Projekt-
+Dateien – daher hier bewusst noch nicht verdrahtet (würde ohne diese Dateien den
+Build brechen):
+
+- **Android (FCM):** Firebase-Projekt anlegen, `google-services.json` ins
+  Android-Projekt legen, Firebase-Messaging-Client einbinden (z. B.
+  `Plugin.Firebase` oder `Xamarin.Firebase.Messaging`), Token via
+  `FirebaseMessaging.GetToken()` holen → `RegisterDeviceAsync("android", token)`.
+- **iOS (APNs):** Push-Notifications-Capability + Entitlement aktivieren, in
+  `AppDelegate` `RegisteredForRemoteNotifications` implementieren, das
+  Device-Token dort → `RegisterDeviceAsync("ios", token)`.
+
+Sobald das Token registriert ist, sendet dein Server bei „start"/„reveal"
+automatisch – auch bei geschlossener App.
 
 ---
 
