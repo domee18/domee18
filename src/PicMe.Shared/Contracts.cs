@@ -69,5 +69,26 @@ public record PostDto(
     DateTime CreatedAt,
     DateTime? RevealedAt);
 
+// ---------- Notifications ----------
+
+public enum NotificationType
+{
+    /// <summary>Für B: A hat eine Hälfte versiegelt und wartet auf die blinde Ergänzung.</summary>
+    PartnerWaiting = 0,
+
+    /// <summary>Für A: B hat ergänzt – der Post ist jetzt enthüllt.</summary>
+    Revealed = 1
+}
+
+public record NotificationDto(
+    string Id,
+    NotificationType Type,
+    string PostId,
+    string Message,
+    DateTime CreatedAt,
+    bool IsRead);
+
+public record UnreadCountResponse(int Count);
+
 /// <summary>Einheitliches Fehlerformat der API.</summary>
 public record ApiError(string Message);

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using PicMe.Services;
 using PicMe.ViewModels;
 using PicMe.Views;
+using Plugin.LocalNotification;
 
 namespace PicMe;
 
@@ -12,6 +13,7 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
+            .UseLocalNotification()
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
@@ -22,6 +24,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<HttpClient>();
         builder.Services.AddSingleton<AuthState>();
         builder.Services.AddSingleton<ApiService>();
+        builder.Services.AddSingleton<PushNotifier>();
+        builder.Services.AddSingleton<NotificationCoordinator>();
 
         // --- Shell ---
         builder.Services.AddSingleton<AppShell>();
@@ -33,6 +37,7 @@ public static class MauiProgram
         builder.Services.AddTransient<PostsViewModel>();
         builder.Services.AddTransient<NewPostViewModel>();
         builder.Services.AddTransient<PostDetailViewModel>();
+        builder.Services.AddTransient<NotificationsViewModel>();
 
         // --- Views ---
         builder.Services.AddTransient<LoginPage>();
@@ -41,6 +46,7 @@ public static class MauiProgram
         builder.Services.AddTransient<PostsPage>();
         builder.Services.AddTransient<NewPostPage>();
         builder.Services.AddTransient<PostDetailPage>();
+        builder.Services.AddTransient<NotificationsPage>();
 
 #if DEBUG
         builder.Logging.AddDebug();

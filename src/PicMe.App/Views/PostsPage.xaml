@@ -12,14 +12,38 @@
     <Grid RowDefinitions="Auto,*,Auto">
 
         <!-- Kopfzeile -->
-        <Grid Row="0" Padding="20,16" ColumnDefinitions="*,Auto" BackgroundColor="{StaticResource Primary}">
+        <Grid Row="0" Padding="20,16" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"
+              BackgroundColor="{StaticResource Primary}">
             <Label Grid.Column="0"
                    Text="{Binding Title}"
                    FontSize="20"
                    FontAttributes="Bold"
                    TextColor="White"
                    VerticalOptions="Center" />
-            <Button Grid.Column="1"
+
+            <!-- Glocke mit Ungelesen-Badge -->
+            <Grid Grid.Column="1" WidthRequest="44" VerticalOptions="Center">
+                <Button Text="🔔"
+                        FontSize="18"
+                        Padding="0"
+                        BackgroundColor="Transparent"
+                        Command="{Binding OpenNotificationsCommand}" />
+                <Border IsVisible="{Binding HasUnread}"
+                        BackgroundColor="#FF3B30"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 9"
+                        Padding="5,1"
+                        HorizontalOptions="End"
+                        VerticalOptions="Start"
+                        TranslationX="-2" TranslationY="2">
+                    <Label Text="{Binding UnreadCount}"
+                           FontSize="11"
+                           TextColor="White"
+                           HorizontalTextAlignment="Center" />
+                </Border>
+            </Grid>
+
+            <Button Grid.Column="2"
                     Text="Abmelden"
                     FontSize="13"
                     Padding="10,4"

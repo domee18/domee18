@@ -10,6 +10,7 @@ public partial class PostsViewModel : BaseViewModel
 {
     private readonly ApiService _api;
     private readonly AuthState _auth;
+    private readonly NotificationCoordinator _notifications;
 
     [ObservableProperty]
     private string _title = "PicMe";
@@ -17,12 +18,20 @@ public partial class PostsViewModel : BaseViewModel
     [ObservableProperty]
     private bool _isEmpty;
 
+    [ObservableProperty]
+    private int _unreadCount;
+
+    public bool HasUnread => UnreadCount > 0;
+
+    partial void OnUnreadCountChanged(int value) => OnPropertyChanged(nameof(HasUnread));
+
     public ObservableCollection<PostDto> Posts { get; } = new();
 
-    public PostsViewModel(ApiService api, AuthState auth)
+    public PostsViewModel(ApiService api, AuthState auth, NotificationCoordinator notifications)
     {
         _api = api;
         _auth = auth;
+        _notifications = notifications;
     }
 
     [RelayCommand]
@@ -51,6 +60,10 @@ public partial class PostsViewModel : BaseViewModel
                 Posts.Add(post);
 
             IsEmpty = Posts.Count == 0;
+
+            // Benachrichtigungen abgleichen (zeigt neue als OS-Benachrichtigung).
+            await _notifications.EnsurePermissionAsync();
+            UnreadCount = await _notifications.SyncAsync();
         }
         catch (ApiException ex)
         {
@@ -68,6 +81,9 @@ public partial class PostsViewModel : BaseViewModel
 
     [RelayCommand]
     private Task StartPostAsync() => Shell.Current.GoToAsync(Routes.NewPost);
+
+    [RelayCommand]
+    private Task OpenNotificationsAsync() => Shell.Current.GoToAsync(Routes.Notifications);
 
     [RelayCommand]
     private async Task OpenPostAsync(PostDto? post)

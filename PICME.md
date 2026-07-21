@@ -150,6 +150,41 @@ oder abmelden und ein zweites Konto):
 | GET | `/api/posts/{id}` | ✔ | einzelner Post (dito) |
 | POST | `/api/posts` | ✔ | A startet + versiegelt (multipart: `prompt`, `photo`, `caption`) |
 | POST | `/api/posts/{id}/complete` | ✔ | B ergänzt blind + Reveal (multipart: `photo`, `caption`) |
+| GET | `/api/notifications` | ✔ | eigene Benachrichtigungen (neueste zuerst) |
+| GET | `/api/notifications/unread-count` | ✔ | Anzahl ungelesener (Badge) |
+| POST | `/api/notifications/{id}/read` | ✔ | eine als gelesen markieren |
+| POST | `/api/notifications/read-all` | ✔ | alle als gelesen markieren |
+
+---
+
+## Benachrichtigungen
+
+Zwei Ereignisse lösen eine Benachrichtigung an **genau eine** Person aus:
+
+- **A startet** → **B** erhält „Eine Hälfte wartet auf dich".
+- **B ergänzt (Reveal)** → **A** erhält „Euer Post ist enthüllt".
+
+Diese Events entstehen serverseitig in `PostEndpoints` (Tabelle `Notifications`).
+Der Client (`NotificationCoordinator`) **pollt** sie – beim Öffnen der Post-Liste
+und der Benachrichtigungs-Seite – und:
+
+1. zeigt für jede neue ungelesene Benachrichtigung eine **OS-Benachrichtigung**
+   (via `Plugin.LocalNotification`); Antippen öffnet den passenden Post,
+2. führt ein **In-App-Center** (Glocken-Icon mit Ungelesen-Badge, eigene Seite),
+3. merkt sich bereits angezeigte IDs (`Preferences`), damit nichts doppelt kommt.
+
+**Testen im Emulator:** Mit zwei Konten arbeiten. Wenn A einen Post startet und
+du danach als B die Liste öffnest (bzw. Pull-to-Refresh), erscheint die
+OS-Benachrichtigung und das Badge. Umgekehrt beim Reveal für A. Auf Android 13+
+fragt die App beim ersten Mal die Benachrichtigungs-Berechtigung ab.
+
+> **Grenze – und der Weg zu „echtem" Push:** Lokale Benachrichtigungen erscheinen
+> nur, während die App im Vordergrund pollt. Für Push bei **geschlossener App**
+> braucht es **FCM (Android)** bzw. **APNs (iOS)**: ein Firebase-Projekt +
+> `google-services.json`, Geräte-Token-Registrierung und einen Versand im
+> Backend an genau die betroffene Person. Der `NotificationCoordinator` und die
+> serverseitige `Notifications`-Tabelle sind bereits die passende Nahtstelle
+> dafür – der Versand müsste nur zusätzlich an FCM/APNs gehen.
 
 ---
 
@@ -179,8 +214,8 @@ eigene Accounts/Infrastruktur brauchen:
 
 ## Bewusste Grenzen
 
-- Kein Push/Realtime: Aktualisierung per Pull-to-Refresh bzw. „Status prüfen".
-  Für Produktion wären Push-Notifications sinnvoll (B benachrichtigen, dass eine
-  Hälfte auf ihn wartet; A beim Reveal).
+- Benachrichtigungen laufen über Polling + lokale OS-Benachrichtigungen (siehe
+  Abschnitt „Benachrichtigungen"); echtes Hintergrund-Push (FCM/APNs) ist die
+  vorgesehene Erweiterung, aber noch nicht angebunden.
 - Kein Zeitfenster/Ablauf – der Kern ist Seal + Blind + Reveal.
 - Ein Duo ist bewusst auf **eine** Partner:in ausgelegt.

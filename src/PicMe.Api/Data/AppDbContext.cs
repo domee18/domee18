@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<Duo> Duos => Set<Duo>();
     public DbSet<Invite> Invites => Set<Invite>();
     public DbSet<Post> Posts => Set<Post>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -26,5 +27,8 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Post>()
             .HasIndex(p => p.DuoId);
+
+        modelBuilder.Entity<Notification>()
+            .HasIndex(n => n.UserId);
     }
 }

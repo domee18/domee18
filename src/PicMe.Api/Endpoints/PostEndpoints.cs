@@ -80,9 +80,14 @@ public static class PostEndpoints
                 Status = PostStatus.AwaitingPartner
             };
             db.Posts.Add(post);
-            await db.SaveChangesAsync(ct);
 
             var names = await db.LoadDuoNamesAsync(duo);
+            var partnerId = duo.User1Id == uid ? duo.User2Id : duo.User1Id;
+            db.AddNotification(partnerId, NotificationType.PartnerWaiting, post.Id,
+                $"{names.GetValueOrDefault(uid, "Jemand")} hat eine Hälfte versiegelt zu: „{prompt}\". Ergänze deine blind, um zu enthüllen.");
+
+            await db.SaveChangesAsync(ct);
+
             return Results.Ok(EndpointHelpers.ToDto(post, request, names, uid));
         });
 
@@ -119,9 +124,13 @@ public static class PostEndpoints
             post.PartnerCaption = form["caption"].ToString();
             post.RevealedAt = DateTime.UtcNow;
             post.Status = PostStatus.Revealed; // beide versiegelt -> gleichzeitiger Reveal
-            await db.SaveChangesAsync(ct);
 
             var names = await db.LoadDuoNamesAsync(duo);
+            db.AddNotification(post.InitiatorId, NotificationType.Revealed, post.Id,
+                $"{names.GetValueOrDefault(uid, "Jemand")} hat ergänzt – euer Post zu „{post.Prompt}\" ist enthüllt.");
+
+            await db.SaveChangesAsync(ct);
+
             return Results.Ok(EndpointHelpers.ToDto(post, request, names, uid));
         });
     }

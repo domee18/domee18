@@ -68,6 +68,21 @@ internal static class EndpointHelpers
             .ToDictionaryAsync(u => u.Id, u => u.DisplayName);
     }
 
+    /// <summary>Erzeugt eine Benachrichtigung für genau eine Empfänger:in (nicht gespeichert).</summary>
+    public static void AddNotification(this AppDbContext db, Guid recipientId, NotificationType type, Guid postId, string message)
+    {
+        db.Notifications.Add(new Notification
+        {
+            UserId = recipientId,
+            Type = type,
+            PostId = postId,
+            Message = message
+        });
+    }
+
+    public static NotificationDto ToDto(Notification n)
+        => new(n.Id.ToString(), n.Type, n.PostId.ToString(), n.Message, n.CreatedAt, n.IsRead);
+
     /// <summary>
     /// ZENTRALE ENFORCEMENT-STELLE der Kernregel: Die Partner-Hälfte (Foto + Text)
     /// wird ausschließlich dann ausgeliefert, wenn <paramref name="post"/> den Status

@@ -78,5 +78,6 @@ app.MapAuthEndpoints();
 app.MapDuoEndpoints();
 app.MapPostEndpoints();
 app.MapPromptEndpoints();
+app.MapNotificationEndpoints();
 
 app.Run();

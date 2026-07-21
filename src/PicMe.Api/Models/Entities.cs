@@ -59,3 +59,15 @@ public class Post
 
     public PostStatus Status { get; set; } = PostStatus.AwaitingPartner;
 }
+
+/// <summary>Eine an genau eine Person gerichtete Benachrichtigung.</summary>
+public class Notification
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }          // Empfänger:in
+    public NotificationType Type { get; set; }
+    public Guid PostId { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public bool IsRead { get; set; }
+}

@@ -25,4 +25,5 @@ public static class Routes
     public const string Register = "register";
     public const string NewPost = "newpost";
     public const string Post = "post";
+    public const string Notifications = "notifications";
 }

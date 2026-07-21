@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PicMe.ViewModels"
+             xmlns:shared="clr-namespace:PicMe.Shared;assembly=PicMe.Shared"
+             x:Class="PicMe.Views.NotificationsPage"
+             x:DataType="vm:NotificationsViewModel"
+             Title="Benachrichtigungen">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <Grid Row="0" Padding="16,10" ColumnDefinitions="*,Auto">
+            <Label Grid.Column="0" Text="Benachrichtigungen"
+                   FontSize="20" FontAttributes="Bold" VerticalOptions="Center" />
+            <Button Grid.Column="1" Text="Alle gelesen"
+                    FontSize="13" Padding="10,4"
+                    Command="{Binding MarkAllReadCommand}" />
+        </Grid>
+
+        <RefreshView Grid.Row="1"
+                     IsRefreshing="{Binding IsBusy}"
+                     Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Items}"
+                            SelectionMode="Single"
+                            SelectionChanged="OnNotificationSelected">
+
+                <CollectionView.EmptyView>
+                    <Label Text="Noch keine Benachrichtigungen."
+                           Padding="30"
+                           HorizontalTextAlignment="Center"
+                           TextColor="{StaticResource Gray500}" />
+                </CollectionView.EmptyView>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="shared:NotificationDto">
+                        <Grid Padding="16,12" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <BoxView Grid.Column="0"
+                                     WidthRequest="10" HeightRequest="10" CornerRadius="5"
+                                     Color="{StaticResource Primary}"
+                                     VerticalOptions="Center"
+                                     IsVisible="{Binding IsRead, Converter={StaticResource InvertedBool}}" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding Message}"
+                                   VerticalOptions="Center" />
+                            <Label Grid.Column="2"
+                                   Text="{Binding CreatedAt, StringFormat='{0:dd.MM. HH:mm}'}"
+                                   FontSize="12"
+                                   TextColor="{StaticResource Gray500}"
+                                   VerticalOptions="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+
+</ContentPage>

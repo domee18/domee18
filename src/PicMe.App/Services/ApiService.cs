@@ -122,7 +122,44 @@ public class ApiService
         return await ReadAsync<PostDto>(resp);
     }
 
+    // ---------- Notifications ----------
+
+    public async Task<List<NotificationDto>> GetNotificationsAsync()
+    {
+        ApplyAuth();
+        return await ReadAsync<List<NotificationDto>>(await _http.GetAsync("/api/notifications/"));
+    }
+
+    public async Task<int> GetUnreadCountAsync()
+    {
+        ApplyAuth();
+        var result = await ReadAsync<UnreadCountResponse>(await _http.GetAsync("/api/notifications/unread-count"));
+        return result.Count;
+    }
+
+    public async Task MarkNotificationReadAsync(string id)
+    {
+        ApplyAuth();
+        var resp = await _http.PostAsync($"/api/notifications/{id}/read", null);
+        await EnsureSuccessAsync(resp);
+    }
+
+    public async Task MarkAllNotificationsReadAsync()
+    {
+        ApplyAuth();
+        var resp = await _http.PostAsync("/api/notifications/read-all", null);
+        await EnsureSuccessAsync(resp);
+    }
+
     // ---------- Helper ----------
+
+    private async Task EnsureSuccessAsync(HttpResponseMessage resp)
+    {
+        if (resp.IsSuccessStatusCode)
+            return;
+        var body = await resp.Content.ReadAsStringAsync();
+        throw new ApiException(ExtractMessage(body) ?? $"Serverfehler ({(int)resp.StatusCode}).");
+    }
 
     private async Task<T> ReadAsync<T>(HttpResponseMessage resp)
     {
